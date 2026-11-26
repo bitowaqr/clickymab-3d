@@ -1,0 +1,162 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>CLICKYMAB™ 3D — Progression-Free or Die Trying</title>
+<style>
+:root { --teal:#2dd4bf; --amber:#fbbf24; --orange:#fb923c; --red:#f87171; --purple:#c084fc; --blue:#38bdf8; --ink:#070b14; --pan:rgba(8,13,24,.88); --line:#1e2a44; }
+* { box-sizing: border-box; }
+html, body { margin:0; height:100%; background:#000; color:#e2e8f0; overflow:hidden; font-family: ui-monospace, Menlo, Consolas, "Courier New", monospace; user-select:none; }
+canvas#gl, canvas#ov { position:fixed; inset:0; width:100vw; height:100vh; image-rendering: pixelated; display:block; }
+canvas#ov { pointer-events:none; }
+#hud { position:fixed; inset:0; pointer-events:none; display:flex; flex-direction:column; justify-content:space-between; font-size:12px; }
+#hud.hidden, .hidden { display:none !important; }
+#top { display:flex; gap:14px; align-items:center; padding:7px 12px; background:var(--pan); border-bottom:2px solid var(--line); white-space:nowrap; }
+.logo { background:var(--teal); color:#04201c; font-weight:900; padding:3px 9px; border-radius:4px; letter-spacing:1px; }
+#trial b { color:var(--amber); }
+#year { color:var(--blue); font-weight:800; }
+#ybar { flex:1; height:9px; background:#0f172a; border:1px solid var(--line); border-radius:5px; overflow:hidden; min-width:60px; }
+#ybar i { display:block; height:100%; width:0; background:linear-gradient(90deg,#22c55e,#facc15,#ef4444); }
+.pill { border:1px solid var(--teal); color:var(--teal); border-radius:5px; padding:2px 7px; font-weight:800; }
+.keys { color:#64748b; }
+#states { display:flex; gap:6px; padding:5px 12px; }
+.chip { flex:1; text-align:center; padding:3px 4px; border:2px solid; border-radius:4px; background:rgba(5,8,16,.72); font-weight:800; letter-spacing:.5px; }
+.c-pfs { border-color:var(--teal); color:var(--teal); } .c-cross { border-color:var(--amber); color:var(--amber); }
+.c-pd { border-color:var(--orange); color:var(--orange); } .c-dy { border-color:#94a3b8; color:#cbd5e1; } .c-dead { border-color:var(--purple); color:var(--purple); }
+.c-cross.hot { background:rgba(251,191,36,.25); }
+#low { display:flex; flex-direction:column; }
+#ticker { display:flex; gap:12px; align-items:center; padding:5px 12px; background:var(--pan); border-top:2px solid var(--line); white-space:nowrap; overflow:hidden; }
+#ticker b { border:1px solid var(--line); padding:1px 7px; border-radius:4px; color:#cbd5e1; }
+#tick { color:var(--teal); flex:1; overflow:hidden; text-overflow:ellipsis; }
+#bpm { color:var(--amber); font-weight:800; }
+#bottom { display:grid; grid-template-columns: 1fr 1.3fr 1.3fr 1.1fr; gap:8px; padding:8px 12px 10px; background:var(--pan); border-top:1px solid var(--line); }
+.pan { border:1px solid var(--line); border-radius:8px; padding:6px 10px; background:rgba(4,7,14,.8); min-width:0; }
+.pan h4 { margin:0 0 4px; font-size:10px; letter-spacing:1px; color:#94a3b8; display:flex; justify-content:space-between; font-weight:600; }
+.pan h4 span { color:var(--amber); font-weight:800; }
+.big { font-size:22px; font-weight:900; line-height:1.05; }
+.row { display:flex; justify-content:space-between; gap:8px; color:#94a3b8; font-size:11px; }
+.row b { color:#e2e8f0; }
+#hpbar { height:10px; background:#1f0a0a; border:1px solid #7f1d1d; border-radius:3px; overflow:hidden; margin:3px 0 4px; }
+#hpbar i { display:block; height:100%; background:linear-gradient(90deg,#dc2626,#f87171); }
+#chart { width:100%; height:62px; display:block; }
+.screen { position:fixed; inset:0; display:flex; align-items:center; justify-content:center; background:radial-gradient(ellipse at center, rgba(5,10,22,.72), rgba(0,0,0,.94)); overflow:auto; padding:18px; }
+.card { width:min(1040px, 100%); border:2px solid var(--teal); border-radius:14px; background:rgba(6,10,20,.95); padding:22px 26px; box-shadow:0 0 60px rgba(45,212,191,.18); max-height:100%; overflow:auto; }
+h1 { margin:0; font-size:clamp(30px,6vw,64px); letter-spacing:3px; line-height:1; color:#f8fafc; text-shadow:4px 4px 0 #be185d, 8px 8px 0 #0f766e; }
+h1 small { font-size:.34em; color:var(--amber); display:block; letter-spacing:4px; text-shadow:none; margin-top:12px; }
+.sub { color:#94a3b8; margin:10px 0 16px; }
+.grid4 { display:grid; grid-template-columns:repeat(4,1fr); gap:10px; }
+@media (max-width:900px){ .grid4 { grid-template-columns:repeat(2,1fr); } #bottom { grid-template-columns:1fr 1fr; } .keys { display:none; } }
+.rule { border:1px solid var(--line); border-radius:8px; padding:10px; font-size:12px; line-height:1.45; color:#cbd5e1; }
+.rule strong { display:block; margin-bottom:5px; }
+.r1 strong { color:var(--teal); } .r2 strong { color:var(--amber); } .r3 strong { color:var(--red); } .r4 strong { color:var(--purple); }
+.ctl { display:flex; flex-wrap:wrap; gap:8px 18px; margin:14px 0; font-size:12px; color:#94a3b8; }
+kbd { border:1px solid #475569; border-bottom-width:3px; border-radius:4px; padding:1px 6px; color:#f1f5f9; background:#0f172a; font-family:inherit; }
+button { font:inherit; font-weight:900; letter-spacing:1px; cursor:pointer; border-radius:8px; padding:12px 20px; border:2px solid var(--teal); background:var(--teal); color:#04201c; font-size:15px; }
+button.ghost { background:transparent; color:#cbd5e1; border-color:#334155; }
+button:hover { filter:brightness(1.15); }
+.btns { display:flex; gap:10px; flex-wrap:wrap; align-items:center; }
+#career, .career { color:#94a3b8; font-size:12px; margin-top:12px; }
+.verd { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+.vbox { border:2px solid var(--line); border-radius:10px; padding:12px 14px; }
+.vbox .k { font-size:11px; letter-spacing:1px; color:#94a3b8; text-transform:uppercase; }
+.vbox .h { font-size:22px; font-weight:900; margin:4px 0; }
+.vbox.good { border-color:#22c55e; } .vbox.good .h { color:#4ade80; }
+.vbox.warn { border-color:var(--amber); } .vbox.warn .h { color:var(--amber); }
+.vbox.bad { border-color:#ef4444; } .vbox.bad .h { color:var(--red); }
+.vbox.eff .h { color:var(--amber); }
+.charts { display:grid; grid-template-columns:1.35fr 1fr; gap:12px; margin:12px 0; }
+.charts > div { border:1px solid var(--line); border-radius:10px; padding:8px 10px; font-size:11px; color:#94a3b8; }
+.charts canvas { width:100%; height:210px; display:block; }
+table { width:100%; border-collapse:collapse; font-size:12.5px; }
+th { text-align:right; color:#94a3b8; font-size:10.5px; letter-spacing:1px; padding:6px; border-bottom:1px solid var(--line); }
+td { text-align:right; padding:6px; border-bottom:1px solid var(--line); }
+th:first-child, td:first-child { text-align:left; }
+tr.inc td { color:var(--red); font-weight:800; } tr.inc.pos td { color:#4ade80; }
+.audit { border:1px solid #6d28d9; border-radius:10px; padding:10px 14px; margin:12px 0; background:rgba(46,16,101,.25); font-size:12.5px; line-height:1.5; }
+.audit h3 { margin:0 0 4px; color:var(--purple); font-size:13px; }
+.audit ul { margin:0; padding-left:18px; }
+#pause .card { width:auto; text-align:center; }
+</style>
+</head>
+<body>
+<canvas id="gl"></canvas>
+<canvas id="ov"></canvas>
+
+<div id="hud" class="hidden">
+  <div>
+    <div id="top">
+      <span class="logo">CLICKYMAB™ 3D</span>
+      <span id="trial"></span>
+      <span id="year">YEAR 0.00 / 12.0</span>
+      <div id="ybar"><i></i></div>
+      <span class="pill" id="haz">1.0x HAZARD</span>
+      <span class="keys"><kbd>M</kbd> mute <kbd>P</kbd> pause</span>
+    </div>
+    <div id="states">
+      <div class="chip c-pfs" id="s-pfs"></div><div class="chip c-cross" id="s-cross"></div><div class="chip c-pd" id="s-pd"></div>
+      <div class="chip c-dy" id="s-dy"></div><div class="chip c-dead" id="s-dead"></div>
+    </div>
+  </div>
+  <div id="low">
+    <div id="ticker"><b>EAG LIVE LOG</b><span id="tick"></span><span id="bpm">♪ 128 BPM</span></div>
+    <div id="bottom">
+      <div class="pan">
+        <h4>CLINICIAN VITALS <span id="pas"></span></h4>
+        <div class="big" id="hp">100%</div>
+        <div id="hpbar"><i id="hpfill" style="width:100%"></i></div>
+        <div class="row"><span>LMB Clickymab</span><b id="dosecost">£10,000</b></div>
+        <div class="row"><span>RMB Cisplatin 12g</span><b>generic · £0</b></div>
+      </div>
+      <div class="pan">
+        <h4>DRUG &amp; ADMIN COST LEDGER <span id="doses">0 DOSES</span></h4>
+        <div class="row"><span>Total cohort spend</span><b id="spend">£0</b></div>
+        <div class="row"><span>Mean cost / patient</span><b id="cpp">£0</b></div>
+        <div class="row"><span>Wasted (miss / off-label / futile)</span><b id="waste" style="color:var(--red)">£0</b></div>
+        <div class="row"><span>Resp / SD / Non</span><b id="rsn">0 / 0 / 0</b></div>
+        <div class="row"><span>Mets killed / latched</span><b id="metk">0 / 0</b></div>
+      </div>
+      <div class="pan">
+        <h4>LIVE ICER vs SoC TWIN <span id="nmb">NMB £0</span></h4>
+        <div class="big" id="icer">£0 / QALY</div>
+        <div class="row"><span>Clickymab avg QALYs</span><b id="qd">0.000</b></div>
+        <div class="row"><span>SoC twin avg QALYs</span><b id="qs">0.000</b></div>
+        <div class="row"><span>ΔQALYs</span><b id="dq" style="color:var(--blue)">+0.000</b></div>
+      </div>
+      <div class="pan">
+        <h4>LIVE PARTSA (OS &amp; PFS) <span>SOLID DRUG · DASH SoC</span></h4>
+        <canvas id="chart" width="300" height="62"></canvas>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="title" class="screen">
+  <div class="card">
+    <h1>CLICKYMAB™ 3D<small>PROGRESSION-FREE OR DIE TRYING</small></h1>
+    <div class="sub">A first-person 3-state partitioned survival shooter • NICE TA-9999 Appraisal Edition</div>
+    <div class="grid4">
+      <div class="rule r1"><strong>1. HOLD THE CORRIDOR</strong>32 patients start in the <b>PFS ward</b> (u = 0.78). When one progresses, they shamble east through the <b>crossing hall</b> to the <b>PD ward</b> (u = 0.50), then to the <b>morgue portal</b> (u = 0.00).</div>
+      <div class="rule r2"><strong>2. DOSE THE CROSSERS — LMB</strong>Shoot a patient marked <b>!</b> with Clickymab™. Responders and Stable Disease walk back to PFS. Non-responders keep going. Every trigger pull costs <b>£10,000</b>. Misses and off-label shots are waste.</div>
+      <div class="rule r3"><strong>3. BLAST THE TUMOURS — RMB</strong>Generic cisplatin shotgun is free. <b>Metastases</b> crawl out of vents and force patients to progress early. <b>Reviewer #2</b> hunts you with red tape. Kill both. The SoC twin cohort has no one to protect it.</div>
+      <div class="rule r4"><strong>4. BEAT £20k–£30k / QALY</strong>Grab the golden <b>Biomarker</b> for a 6 s surge where everyone responds. Reviewer #2 drops a <b>PAS discount</b>. At year 12 NICE reads your ICER. Coffee restores health.</div>
+    </div>
+    <div class="ctl">
+      <span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> move</span><span><kbd>Mouse</kbd> aim</span><span><kbd>LMB</kbd>/<kbd>F</kbd> Clickymab dose</span>
+      <span><kbd>RMB</kbd>/<kbd>G</kbd>/<kbd>Space</kbd> shotgun</span><span><kbd>Shift</kbd> sprint</span><span><kbd>←</kbd><kbd>→</kbd> turn</span><span><kbd>P</kbd> pause</span><span><kbd>M</kbd> mute</span>
+    </div>
+    <div class="btns"><button id="start">▶ RUN PHASE III MODEL (START)</button></div>
+    <div id="career"></div>
+  </div>
+</div>
+
+<div id="pause" class="screen hidden"><div class="card"><h1 style="font-size:40px">PAUSED</h1><div class="sub">Appraisal committee is at lunch.</div><div class="btns" style="justify-content:center"><button id="resume">▶ RESUME</button><button class="ghost" id="restart">NEW RUN</button></div></div></div>
+
+<div id="end" class="screen hidden"><div class="card" id="endcard"></div></div>
+
+<script src="js/sim.js"></script>
+<script src="js/art.js"></script>
+<script src="js/audio.js"></script>
+<script src="js/game.js"></script>
+</body>
+</html>
